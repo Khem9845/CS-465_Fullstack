@@ -7,8 +7,7 @@ import { AuthenticationService } from '../services/authentication.service';
   selector: 'app-navbar',
   standalone: true,
   imports: [CommonModule, RouterModule],
-  templateUrl: './navbar.html',
-  styleUrl: './navbar.css'
+  templateUrl: './navbar.html'
 })
 export class NavbarComponent implements OnInit {
   constructor(private authenticationService: AuthenticationService) {}

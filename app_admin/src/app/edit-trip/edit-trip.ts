@@ -9,8 +9,7 @@ import { Trip } from '../models/trip';
   selector: 'app-edit-trip',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './edit-trip.html',
-  styleUrl: './edit-trip.css'
+  templateUrl: './edit-trip.html'
 })
 export class EditTripComponent implements OnInit {
   public editForm!: FormGroup;

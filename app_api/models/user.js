@@ -6,7 +6,12 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true },
   name: { type: String, required: true },
   hash: String,
-  salt: String
+  salt: String,
+  role: {
+    type: String,
+    enum: ['admin', 'editor', 'viewer'],
+    default: 'viewer'
+  }
 });
 
 // Set password
@@ -23,13 +28,14 @@ userSchema.methods.validPassword = function(password) {
   return this.hash === hash;
 };
 
-// Generate JWT
+// Generate JWT — includes role in payload
 userSchema.methods.generateJWT = function() {
   return jwt.sign(
     {
       _id: this._id,
       email: this.email,
       name: this.name,
+      role: this.role
     },
     process.env.JWT_SECRET,
     { expiresIn: '1h' }

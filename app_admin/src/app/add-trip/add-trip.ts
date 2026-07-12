@@ -8,8 +8,7 @@ import { TripDataService } from '../services/trip-data.service';
   selector: 'app-add-trip',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './add-trip.html',
-  styleUrl: './add-trip.css'
+  templateUrl: './add-trip.html'
 })
 export class AddTripComponent implements OnInit {
   public addForm!: FormGroup;

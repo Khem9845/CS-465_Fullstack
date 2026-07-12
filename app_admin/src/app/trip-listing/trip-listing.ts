@@ -11,8 +11,7 @@ import { Trip } from '../models/trip';
   standalone: true,
   imports: [CommonModule, TripCardComponent],
   providers: [TripDataService],
-  templateUrl: './trip-listing.html',
-  styleUrl: './trip-listing.css'
+  templateUrl: './trip-listing.html'
 })
 export class TripListingComponent implements OnInit {
   trips: Trip[] = [];

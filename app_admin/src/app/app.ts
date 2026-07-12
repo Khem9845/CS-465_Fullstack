@@ -6,8 +6,7 @@ import { Navbar } from './navbar/navbar';
   selector: 'app-root',
   standalone: true,
   imports: [RouterOutlet, RouterModule, Navbar],
-  templateUrl: './app.html',
-  styleUrl: './app.css'
+  templateUrl: './app.html'
 })
 export class AppComponent {
   title = 'travlr-admin';

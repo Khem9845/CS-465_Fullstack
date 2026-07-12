@@ -28,7 +28,7 @@ const tripsFindByCode = async (req, res) => {
   }
 };
 
-// POST add new trip
+// POST add new trip — requires editor role
 const tripsAddTrip = async (req, res) => {
   try {
     const trip = await Trip.create({
@@ -47,7 +47,7 @@ const tripsAddTrip = async (req, res) => {
   }
 };
 
-// PUT update trip
+// PUT update trip — requires editor role
 const tripsUpdateTrip = async (req, res) => {
   try {
     const trip = await Trip.findOneAndUpdate(
@@ -61,12 +61,28 @@ const tripsUpdateTrip = async (req, res) => {
         perPerson: req.body.perPerson,
         image: req.body.image,
         description: req.body.description
-      }
+      },
+      { new: true }
     ).exec();
     if (!trip) {
       return res.status(404).json({ message: 'Trip not found' });
     }
-    return res.status(201).json(trip);
+    return res.status(200).json(trip);
+  } catch (err) {
+    return res.status(500).json({ message: err.message });
+  }
+};
+
+// DELETE trip — requires admin role
+const tripsDeleteTrip = async (req, res) => {
+  try {
+    const trip = await Trip.findOneAndDelete(
+      { code: req.params.tripCode }
+    ).exec();
+    if (!trip) {
+      return res.status(404).json({ message: 'Trip not found' });
+    }
+    return res.status(200).json({ message: 'Trip deleted successfully', trip });
   } catch (err) {
     return res.status(500).json({ message: err.message });
   }
@@ -76,5 +92,6 @@ module.exports = {
   tripsList,
   tripsFindByCode,
   tripsAddTrip,
-  tripsUpdateTrip
+  tripsUpdateTrip,
+  tripsDeleteTrip
 };

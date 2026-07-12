@@ -8,8 +8,7 @@ import { AuthenticationService } from '../services/authentication.service';
   selector: 'app-trip-card',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './trip-card.html',
-  styleUrl: './trip-card.css'
+  templateUrl: './trip-card.html'
 })
 export class TripCardComponent implements OnInit {
   @Input('trip') trip: any;

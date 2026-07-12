@@ -3,6 +3,7 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const tripsController = require('../controllers/trips');
 const authController = require('../controllers/authentication');
+const checkRole = require('../middleware/checkRole');
 
 // JWT Authentication middleware
 function authenticateJWT(req, res, next) {
@@ -19,21 +20,22 @@ function authenticateJWT(req, res, next) {
       return res.sendStatus(401);
     }
     req.auth = verified;
+    next();
   });
-  next();
 }
 
 // Auth routes
 router.post('/login', authController.login);
 router.post('/register', authController.register);
 
-// Trip routes
+// Trip routes — GET is public, POST requires editor+, PUT requires editor+, DELETE requires admin
 router
   .get('/trips', tripsController.tripsList)
-  .post('/trips', authenticateJWT, tripsController.tripsAddTrip);
+  .post('/trips', authenticateJWT, checkRole('editor'), tripsController.tripsAddTrip);
 
 router
   .get('/trips/:tripCode', tripsController.tripsFindByCode)
-  .put('/trips/:tripCode', authenticateJWT, tripsController.tripsUpdateTrip);
+  .put('/trips/:tripCode', authenticateJWT, checkRole('editor'), tripsController.tripsUpdateTrip)
+  .delete('/trips/:tripCode', authenticateJWT, checkRole('admin'), tripsController.tripsDeleteTrip);
 
 module.exports = router;

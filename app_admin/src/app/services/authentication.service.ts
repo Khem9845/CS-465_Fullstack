@@ -45,6 +45,25 @@ export class AuthenticationService {
     return { email, name } as User;
   }
 
+  public getUserRole(): string {
+    const token: string = this.getToken();
+    if (token) {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role || 'viewer';
+    }
+    return 'viewer';
+  }
+
+  public hasRole(requiredRole: string): boolean {
+    const roleHierarchy: { [key: string]: string[] } = {
+      admin: ['admin', 'editor', 'viewer'],
+      editor: ['editor', 'viewer'],
+      viewer: ['viewer']
+    };
+    const userRole = this.getUserRole();
+    return roleHierarchy[userRole]?.includes(requiredRole) || false;
+  }
+
   public login(user: User, passwd: string): void {
     this.tripDataService.login(user, passwd).subscribe({
       next: (value: any) => {

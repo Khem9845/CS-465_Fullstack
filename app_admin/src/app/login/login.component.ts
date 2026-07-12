@@ -9,8 +9,7 @@ import { User } from '../models/user';
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './login.html',
-  styleUrl: './login.css'
+  templateUrl: './login.html'
 })
 export class LoginComponent implements OnInit {
   public formError: string = '';
