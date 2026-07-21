@@ -1,25 +1,72 @@
 const Trip = require('../models/travlr');
 
-// GET all trips
+// GET all trips — supports filtering and pagination
+// Query params: page, limit, resort, search
 const tripsList = async (req, res) => {
   try {
-    const trips = await Trip.find({}).exec();
+    // Pagination parameters
+    const page  = Math.max(1, parseInt(req.query.page)  || 1);
+    const limit = Math.max(1, parseInt(req.query.limit) || 10);
+    const skip  = (page - 1) * limit;
+
+    // Build filter object from query params
+    const filter = {};
+
+    // Filter by resort (uses compound index resort+start)
+    if (req.query.resort) {
+      filter.resort = { $regex: req.query.resort, $options: 'i' };
+    }
+
+    // Search by trip name (uses name index)
+    if (req.query.search) {
+      filter.name = { $regex: req.query.search, $options: 'i' };
+    }
+
+    // Filter by start date range
+    if (req.query.startAfter) {
+      filter.start = { $gte: new Date(req.query.startAfter) };
+    }
+
+    // Run query with index-backed filter, sort, skip, limit
+    // O(log n) with index vs O(n) full collection scan
+    const [trips, total] = await Promise.all([
+      Trip.find(filter)
+          .sort({ start: 1, resort: 1 })   // uses compound index
+          .skip(skip)
+          .limit(limit)
+          .exec(),
+      Trip.countDocuments(filter).exec()
+    ]);
+
     if (!trips || trips.length === 0) {
       return res.status(404).json({ message: 'No trips found' });
     }
-    return res.status(200).json(trips);
+
+    // Return trips with pagination metadata
+    return res.status(200).json({
+      trips,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page < Math.ceil(total / limit),
+        hasPrevPage: page > 1
+      }
+    });
+
   } catch (err) {
     return res.status(500).json({ message: err.message });
   }
 };
 
-// GET single trip by code
+// GET single trip by code — uses unique index on code field
 const tripsFindByCode = async (req, res) => {
   try {
     const trip = await Trip
-      .find({ code: req.params.tripCode })
+      .findOne({ code: req.params.tripCode })
       .exec();
-    if (!trip || trip.length === 0) {
+    if (!trip) {
       return res.status(404).json({ message: 'Trip not found' });
     }
     return res.status(200).json(trip);
@@ -32,13 +79,13 @@ const tripsFindByCode = async (req, res) => {
 const tripsAddTrip = async (req, res) => {
   try {
     const trip = await Trip.create({
-      code: req.body.code,
-      name: req.body.name,
-      length: req.body.length,
-      start: req.body.start,
-      resort: req.body.resort,
-      perPerson: req.body.perPerson,
-      image: req.body.image,
+      code:        req.body.code,
+      name:        req.body.name,
+      length:      req.body.length,
+      start:       req.body.start,
+      resort:      req.body.resort,
+      perPerson:   req.body.perPerson,
+      image:       req.body.image,
       description: req.body.description
     });
     return res.status(201).json(trip);
@@ -53,13 +100,13 @@ const tripsUpdateTrip = async (req, res) => {
     const trip = await Trip.findOneAndUpdate(
       { code: req.params.tripCode },
       {
-        code: req.body.code,
-        name: req.body.name,
-        length: req.body.length,
-        start: req.body.start,
-        resort: req.body.resort,
-        perPerson: req.body.perPerson,
-        image: req.body.image,
+        code:        req.body.code,
+        name:        req.body.name,
+        length:      req.body.length,
+        start:       req.body.start,
+        resort:      req.body.resort,
+        perPerson:   req.body.perPerson,
+        image:       req.body.image,
         description: req.body.description
       },
       { new: true }
