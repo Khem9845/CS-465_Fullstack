@@ -1,9 +1,21 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import { Trip } from '../models/trip';
 import { User } from '../models/user';
 import { AuthResponse } from '../models/auth-response';
+
+export interface TripListResponse {
+  trips: Trip[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+}
 
 @Injectable({
   providedIn: 'root'
@@ -13,12 +25,23 @@ export class TripDataService {
 
   constructor(private http: HttpClient) { }
 
-  getTrips(): Observable<Trip[]> {
-    return this.http.get<Trip[]>(`${this.apiBaseUrl}/trips`);
+  // Returns paginated response object
+  getTrips(page: number = 1, limit: number = 10): Observable<TripListResponse> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('limit', limit.toString());
+    return this.http.get<TripListResponse>(`${this.apiBaseUrl}/trips`, { params });
   }
 
-  getTrip(tripCode: string): Observable<Trip[]> {
-    return this.http.get<Trip[]>(`${this.apiBaseUrl}/trips/${tripCode}`);
+  // Convenience method — returns Trip[] only for backward compatibility
+  getTripsList(page: number = 1, limit: number = 10): Observable<Trip[]> {
+    return this.getTrips(page, limit).pipe(
+      map((response: TripListResponse) => response.trips)
+    );
+  }
+
+  getTrip(tripCode: string): Observable<Trip> {
+    return this.http.get<Trip>(`${this.apiBaseUrl}/trips/${tripCode}`);
   }
 
   addTrip(formData: Trip): Observable<Trip> {

@@ -1,25 +1,25 @@
 const Trip = require('../models/travlr');
 
 // GET all trips — supports filtering and pagination
-// Query params: page, limit, resort, search
+// Query params: page, limit (max 50), resort, search, startAfter
 const tripsList = async (req, res) => {
   try {
-    // Pagination parameters
+    // Pagination — cap limit at 50 to prevent abuse
     const page  = Math.max(1, parseInt(req.query.page)  || 1);
-    const limit = Math.max(1, parseInt(req.query.limit) || 10);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 10));
     const skip  = (page - 1) * limit;
 
-    // Build filter object from query params
+    // Build filter object
     const filter = {};
 
-    // Filter by resort (uses compound index resort+start)
+    // Exact match on resort — uses compound index (resort:1, start:1)
     if (req.query.resort) {
-      filter.resort = { $regex: req.query.resort, $options: 'i' };
+      filter.resort = req.query.resort;
     }
 
-    // Search by trip name (uses name index)
+    // Exact match on name — uses name index
     if (req.query.search) {
-      filter.name = { $regex: req.query.search, $options: 'i' };
+      filter.name = req.query.search;
     }
 
     // Filter by start date range
@@ -27,11 +27,10 @@ const tripsList = async (req, res) => {
       filter.start = { $gte: new Date(req.query.startAfter) };
     }
 
-    // Run query with index-backed filter, sort, skip, limit
-    // O(log n) with index vs O(n) full collection scan
+    // Sort matches compound index order: resort:1, start:1
     const [trips, total] = await Promise.all([
       Trip.find(filter)
-          .sort({ start: 1, resort: 1 })   // uses compound index
+          .sort({ resort: 1, start: 1 })  // matches compound index exactly
           .skip(skip)
           .limit(limit)
           .exec(),
@@ -42,7 +41,6 @@ const tripsList = async (req, res) => {
       return res.status(404).json({ message: 'No trips found' });
     }
 
-    // Return trips with pagination metadata
     return res.status(200).json({
       trips,
       pagination: {
